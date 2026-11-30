@@ -60,7 +60,7 @@ type Reminder struct {
 }
 
 type DiscordSession interface {
-	ChannelMessageSend(channelID string, content string) (*discordgo.Message, error)
+	ChannelMessageSend(channelID string, content string, options ...discordgo.RequestOption) (*discordgo.Message, error)
 }
 
 func PollOverdueReminders(db *sql.DB, dg DiscordSession) {

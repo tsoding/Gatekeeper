@@ -3,7 +3,7 @@ module github.com/tsoding/gatekeeper
 go 1.18
 
 require (
-	github.com/bwmarrin/discordgo v0.26.1
+	github.com/bwmarrin/discordgo v0.29.0
 	github.com/lib/pq v1.10.7
 	github.com/tsoding/smig v0.0.0-20221103133817-c10d61146815
 )
