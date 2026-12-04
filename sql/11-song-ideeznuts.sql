@@ -1,0 +1,1 @@
+ALTER TABLE Song_Log ADD COLUMN id varchar(256) DEFAULT '';

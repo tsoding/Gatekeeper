@@ -213,6 +213,7 @@ func startTwitch(db *sql.DB, sowon2Msgs chan Song) (*TwitchConn, bool) {
 						Conn: twitchConn.Conn,
 						Channel: TwitchIrcChannel,
 					}
+					log.Printf("sowon2: song started playing: %v", song)
 					LogSong(db, song)
 					if len(song.link) > 0 {
 						tw.SendMessage(fmt.Sprintf("🎶 🎵 Currently Playing: \"%s\" by %s %s 🎵 🎶", song.title, song.artist, song.link));

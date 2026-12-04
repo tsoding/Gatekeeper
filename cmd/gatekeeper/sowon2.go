@@ -11,10 +11,14 @@ type Song struct {
 	title string
 	artist string
 	link string
+	id string
 }
 
 func LogSong(db *sql.DB, song Song) {
-	_, err := db.Exec("INSERT INTO Song_Log (artist, title, link) VALUES ($1, $2, $3)", song.artist, song.title, song.link);
+	if db == nil {
+		return
+	}
+	_, err := db.Exec("INSERT INTO Song_Log (artist, title, link, id) VALUES ($1, $2, $3, $4)", song.artist, song.title, song.link, song.id);
 	if err != nil {
 		log.Println("ERROR: LogSong: could not insert element %#v: %s", song, err);
 		return
@@ -72,10 +76,12 @@ func startSowon2Control() (chan Song, bool) {
 		artist := values.Get("artist");
 		title  := values.Get("title");
 		link   := values.Get("link");
+		id     := values.Get("id");
 		msgs <- Song{
 			title: title,
 			artist: artist,
 			link: link,
+			id: id,
 		}
 	})
 

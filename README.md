@@ -52,7 +52,8 @@ Makes the bot send out a notification in the Twitch chat about a currently playi
 |------------|--------------------------------------|
 | `artist`   | The artist of the song (duh)         |
 | `title`    | The title of the song (duh)          |
-| `link`     | The link to the song on the Internet |
+| `link`     | The link to the song on the Internet. It's important to credit artists! |
+| `id`       | The id that uniquely identifies the song. Not shown in any notifications, but logged in the database. Can be whatever your song notification system is using. |
 
 ### Security Considerations
 
