@@ -98,8 +98,6 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 		return nil, false
 	}
 
-	// log.Printf("stoat: ok\n");
-
 	err = stoatConn.Events.WriteJSON(Authenticate{
 		Type: "Authenticate",
 		Token: stoatConn.Token,
@@ -146,3 +144,11 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 
 	return &stoatConn, true
 }
+
+// TODO: stoat: unhardcode response channel
+// TODO: stoat: unhardcode bot's user id (probably take it from the response of the authentication)
+// TODO: stoat: ping the events websocket channel
+// TODO: stoat: some sort of Discord -> Stoat emote translator
+// TODO: stoat: migrate emotes from Discord to Stoat
+// TODO: discord: explore the Discord dedicated command mechanism
+// TODO: discord: consider getting rid of discordgo and work with Discord API directly like we do with Stoat
