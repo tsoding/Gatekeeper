@@ -35,6 +35,7 @@ $ ./gaslighter
 | `GATEKEEPER_TWITCH_IRC_NICK` | Twitch Login |
 | `GATEKEEPER_TWITCH_IRC_PASS` | Twitch Password [https://twitchapps.com/tmi/](https://twitchapps.com/tmi/) |
 | `GATEKEEPER_SOWON2_HTTP_ADDRESS` | Address for the Sowon2 HTTP control to listen to. Format is `<ip>:<port>`. |
+| `GATEKEEPER_STOAT_TOKEN` | [Stoat](https://stoat.chat/) token |
 
 ## Sowon2 Control
 

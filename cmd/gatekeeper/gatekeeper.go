@@ -45,6 +45,14 @@ func main() {
 		defer tw.Close()
 	}
 
+	// Stoat //////////////////////////////
+	st, ok := startStoat(db);
+	if !ok {
+		log.Println("Could not open Stoat connection")
+	} else {
+		defer st.Close()
+	}
+
 	// Wait here until CTRL-C or other term signal is received.
 	log.Println("Bot is now running.  Press CTRL-C to exit.")
 	sc := make(chan os.Signal, 1)
