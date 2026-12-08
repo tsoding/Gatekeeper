@@ -15,7 +15,6 @@ import (
 )
 
 const StoatAdminId = "01M1SWAZMKB4HSD5DRXAFVV66G"
-const StoatBotId = "01M1T5DSKVR01428W4PF3FZKBJ"
 
 type StoatEnvironment struct {
 	Conn *StoatConn
@@ -75,8 +74,14 @@ type StoatAuthenticate struct {
 	Token string `json:"token"`
 }
 
+type StoatBotInformation struct {
+	Owner string `json:"owner"`
+}
+
 type StoatUser struct {
 	Id string `json:"_id"`
+	Username string `json:"username"`
+	Bot StoatBotInformation `json:"bot"`
 }
 
 type StoatMessage struct {
@@ -84,6 +89,10 @@ type StoatMessage struct {
 	User StoatUser `json:"user"`
 	Channel string `json:"channel"`
 	Author string `json:"author"`
+}
+
+type StoatReady struct {
+	Users []StoatUser `json:"users"`
 }
 
 func startStoat(db *sql.DB) (*StoatConn, bool) {
@@ -125,11 +134,16 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 			eventType := getTypeField(event)
 			log.Printf("eventType = %v\n", eventType);
 
-			if eventType == "Message" {
+			switch eventType {
+			case "Ready":
+				var ready StoatReady
+				mapGenericToTyped(event, &ready)
+				log.Printf("stoat: ready = %#v\n", ready);
+			case "Message":
 				var message StoatMessage
 				mapGenericToTyped(event, &message);
 				log.Printf("stoat: message = %#v\n", message);
-				if message.User.Id != StoatBotId {
+				if message.User.Bot.Owner == "" {
 					command, ok := parseCommand(message.Content)
 					if ok {
 						EvalCommand(db, command, &StoatEnvironment{
@@ -204,9 +218,23 @@ func mapGenericToTypedInternal(data any, rv reflect.Value) {
 		rv.SetString(dataString)
 		return
 	}
+
+	if rv.Kind() == reflect.Slice {
+		dataSlice, ok := data.(Array)
+		if !ok {
+			return
+		}
+		for i := range dataSlice {
+			elem := reflect.New(rv.Type().Elem());
+			mapGenericToTypedInternal(dataSlice[i], elem)
+			rv.Set(reflect.Append(rv, elem.Elem()))
+		}
+		return
+	}
+
+	//panic(fmt.Sprintf("TODO: %v", rv.Kind()))
 }
 
-// TODO: stoat: unhardcode bot's user id (probably take it from the response of the authentication)
 // TODO: stoat: ping the events websocket channel
 // TODO: stoat: some sort of Discord -> Stoat emote translator
 // TODO: stoat: migrate emotes from Discord to Stoat
