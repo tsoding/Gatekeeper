@@ -67,7 +67,8 @@ type StoatConn struct {
 }
 
 func (st *StoatConn) Close() {
-	// TODO: Implement StoatConn.Close()
+	st.Client.CloseIdleConnections()
+	st.Events.Close()
 }
 
 type StoatPing struct {
@@ -130,10 +131,14 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 
 	go func() {
 		for {
-			stoatConn.Events.WriteJSON(StoatPing{
+			err := stoatConn.Events.WriteJSON(StoatPing{
 				Type: "Ping",
 				Data: 69420,
 			})
+			if err != nil {
+				log.Printf("stoat: WriteJSON failed: %v\n", err);
+				return
+			}
 			time.Sleep(15 * time.Second)
 		}
 	}()
@@ -143,22 +148,22 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 			var event any
 			err := stoatConn.Events.ReadJSON(&event)
 			if err != nil {
-				log.Println("read:", err)
+				log.Printf("stoat: ReadJSON failed: %v\n", err);
 				return
 			}
 
 			eventType := getTypeField(event)
-			log.Printf("eventType = %v\n", eventType);
+			//log.Printf("eventType = %v\n", eventType);
 
 			switch eventType {
 			case "Ready":
 				var ready StoatReady
 				mapGenericToTyped(event, &ready)
-				log.Printf("stoat: ready = %#v\n", ready);
+				//log.Printf("stoat: ready = %#v\n", ready);
 			case "Message":
 				var message StoatMessage
 				mapGenericToTyped(event, &message);
-				log.Printf("stoat: message = %#v\n", message);
+				//log.Printf("stoat: message = %#v\n", message);
 				if message.User.Bot.Owner == "" {
 					command, ok := parseCommand(message.Content)
 					if ok {
@@ -251,7 +256,7 @@ func mapGenericToTypedInternal(data any, rv reflect.Value) {
 	//panic(fmt.Sprintf("TODO: %v", rv.Kind()))
 }
 
-// TODO: Handle ReadJSON/WriteJSON failures
+// TODO: stoat: automatic reconnect 
 // TODO: stoat: some sort of Discord -> Stoat emote translator
 // TODO: stoat: migrate emotes from Discord to Stoat
 // TODO: discord: explore the Discord dedicated command mechanism
