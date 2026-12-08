@@ -11,9 +11,11 @@ import (
 	"github.com/gorilla/websocket"
 	"encoding/json"
 	"github.com/tsoding/gatekeeper/internal"
+	"reflect"
 )
 
 const StoatAdminId = "01M1SWAZMKB4HSD5DRXAFVV66G"
+const StoatBotId = "01M1T5DSKVR01428W4PF3FZKBJ"
 
 type StoatEnvironment struct {
 	Conn *StoatConn
@@ -65,20 +67,21 @@ type StoatConn struct {
 }
 
 func (st *StoatConn) Close() {
+	// TODO: Implement StoatConn.Close()
 }
 
-type Authenticate struct {
+type StoatAuthenticate struct {
 	Type string `json:"type"`
 	Token string `json:"token"`
 }
 
-type Event struct {
-	Type string `json:"type"`
+type StoatUser struct {
+	Id string `json:"_id"`
 }
 
-type Message struct {
-	Type string `json:"type"`
+type StoatMessage struct {
 	Content string `json:"content"`
+	User StoatUser `json:"user"`
 }
 
 func startStoat(db *sql.DB) (*StoatConn, bool) {
@@ -98,7 +101,7 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 		return nil, false
 	}
 
-	err = stoatConn.Events.WriteJSON(Authenticate{
+	err = stoatConn.Events.WriteJSON(StoatAuthenticate{
 		Type: "Authenticate",
 		Token: stoatConn.Token,
 	})
@@ -110,31 +113,29 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 
 	go func() {
 		for {
-			var event interface{}
+			var event any
 			err := stoatConn.Events.ReadJSON(&event)
 			if err != nil {
 				log.Println("read:", err)
 				return
 			}
 
-			type Object = map[string]interface{}
-			type Array = []interface{}
+			eventType := getTypeField(event)
+			fmt.Printf("eventType = %v\n", eventType);
 
-			if event.(Object)["type"] == "Message" {
-				content := event.(Object)["content"].(string)
-				user	:= event.(Object)["user"]
-				id		:= user.(Object)["_id"].(string)
-
-				if id != "01M1T5DSKVR01428W4PF3FZKBJ" {
-					command, ok := parseCommand(content)
+			if eventType == "Message" {
+				var message StoatMessage
+				mapGenericToTyped(event, &message);
+				if message.User.Id != StoatBotId {
+					command, ok := parseCommand(message.Content)
 					if ok {
 						EvalCommand(db, command, &StoatEnvironment{
-							UserId: id,
+							UserId: message.User.Id,
 							Conn: &stoatConn,
 						});
 					} else {
 						if db != nil {
-							internal.FeedMessageToCarrotson(db, content)
+							internal.FeedMessageToCarrotson(db, message.Content)
 						}
 					}
 				}
@@ -143,6 +144,65 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 	}()
 
 	return &stoatConn, true
+}
+
+func getTypeField(a any) string {
+	b, ok := a.(Object)
+	if !ok {
+		return ""
+	}
+
+	c, ok := b["type"];
+	if !ok {
+		return ""
+	}
+
+	d, ok := c.(string)
+	if !ok {
+		return ""
+	}
+
+	return d
+}
+
+func mapGenericToTyped(data any, v any) {
+	mapGenericToTypedInternal(data, reflect.ValueOf(v))
+}
+
+func mapGenericToTypedInternal(data any, rv reflect.Value) {
+	if rv.Kind() != reflect.Pointer {
+		return
+	}
+	rv = rv.Elem()
+
+	if rv.Kind() == reflect.Struct {
+		dataObject, ok := data.(Object);
+		if !ok {
+			return
+		}
+
+		rt := rv.Type();
+		for i := 0; i < rv.NumField(); i += 1 {
+			fieldName := rt.Field(i).Tag.Get("json")
+			dataValue, ok := dataObject[fieldName];
+			if ok {
+				mapGenericToTypedInternal(dataValue, rv.Field(i).Addr())
+			}
+		}
+
+		return
+	}
+
+	if rv.Kind() == reflect.String {
+		dataString, ok := data.(string)
+		if !ok {
+			return
+		}
+		rv.SetString(dataString)
+		return
+	}
+
+	panic(fmt.Sprintf("TODO: %v", rv.Kind()))
 }
 
 // TODO: stoat: unhardcode response channel

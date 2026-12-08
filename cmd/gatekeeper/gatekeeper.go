@@ -10,6 +10,9 @@ import (
 	"github.com/tsoding/gatekeeper/internal"
 )
 
+type Object = map[string]interface{}
+type Array = []interface{}
+
 func main() {
 	rand.Seed(time.Now().UnixNano())
 

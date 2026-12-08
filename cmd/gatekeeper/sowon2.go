@@ -45,9 +45,6 @@ func LastSongPlayed(db *sql.DB) *Song {
 	}
 }
 
-type Object = map[string]interface{}
-type Array = []interface{}
-
 func startSowon2Control() (chan Song, bool) {
 	msgs := make(chan Song);
 
