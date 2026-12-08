@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"github.com/tsoding/gatekeeper/internal"
 	"reflect"
+	"time"
 )
 
 const StoatAdminId = "01M1SWAZMKB4HSD5DRXAFVV66G"
@@ -69,6 +70,11 @@ func (st *StoatConn) Close() {
 	// TODO: Implement StoatConn.Close()
 }
 
+type StoatPing struct {
+	Type string `json:"type"`
+	Data int `json:"data"`
+}
+
 type StoatAuthenticate struct {
 	Type string `json:"type"`
 	Token string `json:"token"`
@@ -121,6 +127,16 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 		log.Printf("Could not authenticate Stoat events: %v\n", err);
 		return nil, false;
 	}
+
+	go func() {
+		for {
+			stoatConn.Events.WriteJSON(StoatPing{
+				Type: "Ping",
+				Data: 69420,
+			})
+			time.Sleep(15 * time.Second)
+		}
+	}()
 
 	go func() {
 		for {
@@ -235,7 +251,7 @@ func mapGenericToTypedInternal(data any, rv reflect.Value) {
 	//panic(fmt.Sprintf("TODO: %v", rv.Kind()))
 }
 
-// TODO: stoat: ping the events websocket channel
+// TODO: Handle ReadJSON/WriteJSON failures
 // TODO: stoat: some sort of Discord -> Stoat emote translator
 // TODO: stoat: migrate emotes from Discord to Stoat
 // TODO: discord: explore the Discord dedicated command mechanism
