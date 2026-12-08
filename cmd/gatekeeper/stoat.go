@@ -19,7 +19,7 @@ const StoatBotId = "01M1T5DSKVR01428W4PF3FZKBJ"
 
 type StoatEnvironment struct {
 	Conn *StoatConn
-	UserId string
+	m StoatMessage
 }
 
 func (env *StoatEnvironment) AtAdmin() string {
@@ -27,15 +27,15 @@ func (env *StoatEnvironment) AtAdmin() string {
 }
 
 func (env *StoatEnvironment) AtAuthor() string {
-	return fmt.Sprintf("<@%s>", env.UserId)
+	return fmt.Sprintf("<@%s>", env.m.User.Id)
 }
 
 func (env *StoatEnvironment) UniversalPlatformAgnosticUserID() string {
-	return "stoat#"+env.UserId
+	return "stoat#"+env.m.User.Id
 }
 
 func (env *StoatEnvironment) IsAuthorAdmin() bool {
-	return env.UserId == StoatAdminId;
+	return env.m.User.Id == StoatAdminId;
 }
 
 func (env *StoatEnvironment) AsDiscord() *DiscordEnvironment {
@@ -51,7 +51,7 @@ func (env *StoatEnvironment) SendMessage(content string) {
 		log.Printf("Could not serialize stoat message: %v\n", err);
 		return
 	}
-	req, err := http.NewRequest("POST", "https://api.stoat.chat/channels/01M1SWHHJCSVDJZE8CN8GT0YHQ/messages", bytes.NewReader(bs))
+	req, err := http.NewRequest("POST", fmt.Sprintf("https://api.stoat.chat/channels/%s/messages", env.m.Channel), bytes.NewReader(bs))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Bot-Token", env.Conn.Token)
 	_, err = env.Conn.Client.Do(req)
@@ -82,6 +82,8 @@ type StoatUser struct {
 type StoatMessage struct {
 	Content string `json:"content"`
 	User StoatUser `json:"user"`
+	Channel string `json:"channel"`
+	Author string `json:"author"`
 }
 
 func startStoat(db *sql.DB) (*StoatConn, bool) {
@@ -121,16 +123,17 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 			}
 
 			eventType := getTypeField(event)
-			fmt.Printf("eventType = %v\n", eventType);
+			log.Printf("eventType = %v\n", eventType);
 
 			if eventType == "Message" {
 				var message StoatMessage
 				mapGenericToTyped(event, &message);
+				log.Printf("stoat: message = %#v\n", message);
 				if message.User.Id != StoatBotId {
 					command, ok := parseCommand(message.Content)
 					if ok {
 						EvalCommand(db, command, &StoatEnvironment{
-							UserId: message.User.Id,
+							m: message,
 							Conn: &stoatConn,
 						});
 					} else {
@@ -201,11 +204,8 @@ func mapGenericToTypedInternal(data any, rv reflect.Value) {
 		rv.SetString(dataString)
 		return
 	}
-
-	panic(fmt.Sprintf("TODO: %v", rv.Kind()))
 }
 
-// TODO: stoat: unhardcode response channel
 // TODO: stoat: unhardcode bot's user id (probably take it from the response of the authentication)
 // TODO: stoat: ping the events websocket channel
 // TODO: stoat: some sort of Discord -> Stoat emote translator
