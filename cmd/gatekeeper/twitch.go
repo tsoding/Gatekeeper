@@ -146,7 +146,7 @@ func startTwitch(db *sql.DB, sowon2Msgs chan Song) (*TwitchConn, bool) {
 		for {
 			switch twitchConn.State {
 			case TwitchConnect:
-				// TODO: Can't ^C when the bot keeps reconnecting
+				// TASK(20261209-020226): Can't ^C when the bot keeps reconnecting
 				// Can be reproduced by turning off the Internet
 				if twitchConn.Conn != nil {
 					twitchConn.Conn.Close()
@@ -244,7 +244,7 @@ func startTwitch(db *sql.DB, sowon2Msgs chan Song) (*TwitchConn, bool) {
 
 						command, ok := parseCommand(msg.Args[1])
 						if !ok {
-							// // TODO: consider feeding Twitch logs to the carrotson model
+							// // TASK(20261209-020239): consider feeding Twitch logs to the carrotson model
 							// if db != nil {
 							// 	internal.FeedMessageToCarrotson(db, msg.Args[1])
 							// }
@@ -267,3 +267,4 @@ func startTwitch(db *sql.DB, sowon2Msgs chan Song) (*TwitchConn, bool) {
 
 	return &twitchConn, true
 }
+// TASK(20261209-020242): Rewrite twitch transport from IRC connection to WebSocket one

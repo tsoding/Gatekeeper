@@ -194,3 +194,6 @@ func startDiscord(db *sql.DB) (*discordgo.Session, error) {
 
 	return dg, nil
 }
+
+// TASK(20261209-015318): discord: explore the Discord dedicated command mechanism
+// TASK(20261209-015320): discord: consider getting rid of discordgo and work with Discord API directly like we do with Stoat

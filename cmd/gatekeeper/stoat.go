@@ -253,11 +253,9 @@ func mapGenericToTypedInternal(data any, rv reflect.Value) {
 		return
 	}
 
-	//panic(fmt.Sprintf("TODO: %v", rv.Kind()))
+	//panic(fmt.Sprintf("UNSUPPORTED KIND: %v", rv.Kind()))
 }
 
-// TODO: stoat: automatic reconnect 
-// TODO: stoat: some sort of Discord -> Stoat emote translator
-// TODO: stoat: migrate emotes from Discord to Stoat
-// TODO: discord: explore the Discord dedicated command mechanism
-// TODO: discord: consider getting rid of discordgo and work with Discord API directly like we do with Stoat
+// TASK(20261209-015246): stoat: automatic reconnect
+// TASK(20261209-015257): stoat: some sort of Discord -> Stoat emote translator
+// TASK(20261209-015307): stoat: migrate emotes from Discord to Stoat

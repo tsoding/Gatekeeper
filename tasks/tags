@@ -2,3 +2,5 @@ discord, Discord transport
 twitch, Twitch transport
 stoat, Stoat transport
 inflitrate, Infrastructure code
+bug , unintended behavior of the system that needs correction
+scope , currently working on
