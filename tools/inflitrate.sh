@@ -7,7 +7,7 @@ set -e
 export PGVER=13.2
 export GOVER=1.23.4
 export GATEKEEPER_PREFIX="$HOME/Gatekeeper"
-export PGDATA="$GATEKEEPER_PREFIX/data/db" # NOTE(rexim): Tells PostgreSQL where the database is
+export PGDATA="$GATEKEEPER_PREFIX/data/db" # NOTE: Tells PostgreSQL where the database is
 export PATH="$GATEKEEPER_PREFIX/pkg/go/bin:$GATEKEEPER_PREFIX/pkg/postgresql-$PGVER/bin/:$PATH"
 export GATEKEEPER_COMMANDS=()
 
@@ -22,7 +22,7 @@ setup-everything() {
     echo ""
     read -p "Press Enter to continue or ^C to cancel..."
 
-    # NOTE(rexim): Rough Layout of $GATEKEEPER_PREFIX
+    # NOTE: Rough Layout of $GATEKEEPER_PREFIX
     #
     # `-$GATEKEEPER_PREFIX/
     #   |
@@ -50,18 +50,18 @@ setup-everything() {
     echo "in your bash"
 }
 
-# TODO(rexim): do not try to call sudo if all the necessary dependencies are already installed
+# TODO: do not try to call sudo if all the necessary dependencies are already installed
 GATEKEEPER_COMMANDS+=(setup-deps)
 setup-deps() {
     . /etc/os-release
-    # TODO(rexim): test on different distros via Docker
+    # TODO: test on different distros via Docker
     case $ID in
         "void")
-            # TODO(rexim): update xbps
+            # TODO: update xbps
             sudo xbps-install -y git pkg-config bison flex readline readline-devel
             ;;
         "debian")
-            # TODO(rexim): update apt
+            # TODO: update apt
             su -c "apt install git pkg-config gcc libicu-dev bison flex libreadline-dev zlib1g-dev build-essential"
             ;;
         *)
@@ -84,7 +84,7 @@ setup-postgres() {
         fi
 
         cd "$GATEKEEPER_PREFIX/src/postgresql-$PGVER/"
-        # TODO(rexim): Do we need to build postgres with ssl support?
+        # TODO: Do we need to build postgres with ssl support?
         # Doesn't feel like we do cause this script implies that we are running bot and db
         # on the same machine and the db only listens to local connections. But who knows?
         # Maybe this script will support multiple machines setup in the future. But even
@@ -101,7 +101,7 @@ setup-postgres() {
 
     if [ ! -e "$PGDATA" ]; then
         initdb -U postgres
-        db-start # TODO(rexim): if there is already running stock Postgres on the machine this step will fail
+        db-start # TODO: if there is already running stock Postgres on the machine this step will fail
         createuser gatekeeper -U postgres
         createdb gatekeeper -U postgres -O gatekeeper
         db-stop
@@ -127,11 +127,11 @@ setup-gatekeeper() {
     if [ ! -e "$GATEKEEPER_PREFIX/src/gatekeeper" ]; then
         cd "$GATEKEEPER_PREFIX/src"
 
-        # TODO(rexim): iirc Go has its own sort of standardized layout of installing packages.
+        # TODO: iirc Go has its own sort of standardized layout of installing packages.
         # It has something to do with $GOPATH and $GOROOT or whatever (I'm not a Go dev, I don't know)
         # Maybe we can utilize this mechanism here somehow.
 
-        # TODO(rexim): constant interrupt questions like this do not allow to just start inflitrating and walk away
+        # TODO: constant interrupt questions like this do not allow to just start inflitrating and walk away
         # We should probably introduce some sort of preconfigure step were you can set your preferences
         while true; do
             read -p 'Clone Gatekeeper source code from the SSH url? [y/n] ' yn
@@ -152,7 +152,7 @@ setup-gatekeeper() {
 
     if [ ! -e "$GATEKEEPER_PREFIX/data/secret" ]; then
         echo "Generating $GATEKEEPER_PREFIX/data/secret"
-        # TODO(rexim): walk the user throw the entire process of acquiring them for both Twitch and Discord.
+        # TODO: walk the user throw the entire process of acquiring them for both Twitch and Discord.
         cat > "$GATEKEEPER_PREFIX/data/secret" <<END
 #export GATEKEEPER_DISCORD_TOKEN=""   # Discord token https://discord.com/developers/docs/topics/oauth2
 #export GATEKEEPER_TWITCH_IRC_NICK="" # Twitch Login
@@ -271,15 +271,15 @@ cmd-list() {
     done
 }
 
-# TODO(rexim): some sort of simple sanity check for all non-"init" commands that the environment was "init"-ed
+# TODO: some sort of simple sanity check for all non-"init" commands that the environment was "init"-ed
 # For instance, just check that $GATEKEEPER_PREFIX exists.
 
 # Stolen from https://stackoverflow.com/questions/2683279/how-to-detect-if-a-script-is-being-sourced
 if (return 0 2>/dev/null); then
-    # TODO(rexim): check if we are already inflitrated and maybe say something about that?
+    # TODO: check if we are already inflitrated and maybe say something about that?
     # I don't really know if it makes sense to even care about user doing `env` while within `env`...
     set +e              # Do not enable exit-on-error in the user facing environment
-    # TODO(rexim): print the available commands and just a general help message
+    # TODO: print the available commands and just a general help message
     cmd-list
     PS1="[inflitrated] $PS1"
 elif [ -z "$@" ]; then
@@ -288,8 +288,8 @@ else
     $@
 fi
 
-# TODO(rexim): how would you autostart the whole system with this kind of setup?
-# TODO(rexim): Just rewrite this shit in Go. Bash is a janky crap.
+# TODO: how would you autostart the whole system with this kind of setup?
+# TODO: Just rewrite this shit in Go. Bash is a janky crap.
 #   Turn all these commands into subcommands of some command line tool written in a normal language.
 #   Though bootstrapping such command line tool is still an issue, cause you need to compile it.
 #   Bash is simply installed by default on many systems.
