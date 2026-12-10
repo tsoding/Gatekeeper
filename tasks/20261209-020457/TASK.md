@@ -11,3 +11,10 @@ Maybe Python then? Still a toy dynamic scripting language, but miles better than
 Or we can still use simple POSIX compatible sh script that bootstraps the command line tool.
 It simply needs to download the Go compiler, the source code of the cool and compile it.
 Nothing super fancy is required. I just don't want the project to depend on too many languages.
+
+---
+
+One useful command we can have is something like `inflitrate shell ...` which runs the shell
+from the inflitrated environment.
+
+I just need a shorter name than `inflitrate`...
