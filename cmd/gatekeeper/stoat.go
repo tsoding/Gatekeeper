@@ -16,6 +16,8 @@ import (
 )
 
 const StoatAdminId = "01M1SWAZMKB4HSD5DRXAFVV66G"
+const StoatEventsEndpoint = "wss://events.stoat.chat"
+const StoatBackoffLimit = 250_000
 
 type StoatEnvironment struct {
 	Conn *StoatConn
@@ -68,7 +70,9 @@ type StoatConn struct {
 
 func (st *StoatConn) Close() {
 	st.Client.CloseIdleConnections()
-	st.Events.Close()
+	if st.Events != nil {
+		st.Events.Close()
+	}
 }
 
 type StoatPing struct {
@@ -103,7 +107,7 @@ type StoatReady struct {
 }
 
 func startStoat(db *sql.DB) (*StoatConn, bool) {
-	stoatConn := StoatConn{}
+	stoatConn := new(StoatConn)
 
 	stoatConn.Token = os.Getenv("GATEKEEPER_STOAT_TOKEN");
 	if stoatConn.Token == "" {
@@ -111,69 +115,96 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 		return nil, false
 	}
 
-	var err error
-
-	stoatConn.Events, _, err = websocket.DefaultDialer.Dial("wss://events.stoat.chat", nil)
-	if err != nil {
-		log.Printf("Could not connect to Stoat events: %v\n", err);
-		return nil, false
-	}
-
-	err = stoatConn.Events.WriteJSON(StoatAuthenticate{
-		Type: "Authenticate",
-		Token: stoatConn.Token,
-	})
-
-	if err != nil {
-		log.Printf("Could not authenticate Stoat events: %v\n", err);
-		return nil, false;
-	}
+	eventsReconnected := make(chan *websocket.Conn)
+	ticker := time.NewTicker(20 * time.Second);
 
 	go func() {
+		var events *websocket.Conn = nil
 		for {
-			err := stoatConn.Events.WriteJSON(StoatPing{
-				Type: "Ping",
-				Data: 69420,
-			})
-			if err != nil {
-				log.Printf("stoat: WriteJSON failed: %v\n", err);
-				return
+			select {
+			case <- ticker.C:
+				if events != nil {
+					err := events.WriteJSON(StoatPing{
+						Type: "Ping",
+						Data: 69420,
+					})
+					if err != nil {
+						log.Printf("stoat: WriteJSON failed: %v\n", err);
+						// return // It's okay though, just keep pinging
+					}
+				}
+			case newEvents := <- eventsReconnected:
+				events = newEvents
 			}
-			time.Sleep(15 * time.Second)
 		}
 	}()
 
 	go func() {
+		var wait time.Duration = 0;
+		reconnecting := false;
 		for {
-			var event any
-			err := stoatConn.Events.ReadJSON(&event)
-			if err != nil {
-				log.Printf("stoat: ReadJSON failed: %v\n", err);
-				return
+			if reconnecting {
+				log.Printf("stoat: reconnecting in %d seconds", wait);
 			}
+			time.Sleep(wait * time.Second)
+			reconnecting = true
 
-			eventType := getTypeField(event)
-			//log.Printf("eventType = %v\n", eventType);
+			var err error
 
-			switch eventType {
-			case "Ready":
-				var ready StoatReady
-				mapGenericToTyped(event, &ready)
-				//log.Printf("stoat: ready = %#v\n", ready);
-			case "Message":
-				var message StoatMessage
-				mapGenericToTyped(event, &message);
-				//log.Printf("stoat: message = %#v\n", message);
-				if message.User.Bot.Owner == "" {
-					command, ok := parseCommand(message.Content)
-					if ok {
-						EvalCommand(db, command, &StoatEnvironment{
-							m: message,
-							Conn: &stoatConn,
-						});
-					} else {
-						if db != nil {
-							internal.FeedMessageToCarrotson(db, message.Content)
+			stoatConn.Events, _, err = websocket.DefaultDialer.Dial(StoatEventsEndpoint, nil)
+			if err != nil {
+				log.Printf("stoat: Could not connect to the events endpoint %v: %v\n", StoatEventsEndpoint, err);
+				exponentialBackoff(&wait);
+				continue
+			}
+			log.Printf("stoat: connected to the events endpoint: %v\n", StoatEventsEndpoint);
+
+			err = stoatConn.Events.WriteJSON(StoatAuthenticate{
+				Type: "Authenticate",
+				Token: stoatConn.Token,
+			})
+
+			if err != nil {
+				log.Printf("Could not authenticate Stoat events: %v\n", err);
+				exponentialBackoff(&wait)
+				continue
+			}
+			log.Printf("stoat: events endpoint has been requested to authenticate us: %v\n", StoatEventsEndpoint);
+
+			eventsReconnected <- stoatConn.Events
+
+			for {
+				var event any
+				err := stoatConn.Events.ReadJSON(&event)
+				if err != nil {
+					log.Printf("stoat: ReadJSON failed: %v\n", err);
+					break
+				}
+
+				eventType := getTypeField(event)
+				//log.Printf("eventType = %v\n", eventType);
+
+				switch eventType {
+				case "Ready":
+					var ready StoatReady
+					mapGenericToTyped(event, &ready)
+					wait = 0 // Success!
+					log.Printf("stoat: events endpoint authenticated\n");
+				case "Message":
+					var message StoatMessage
+					mapGenericToTyped(event, &message);
+					//log.Printf("stoat: message = %#v\n", message);
+					if message.User.Bot.Owner == "" {
+						command, ok := parseCommand(message.Content)
+						if ok {
+							EvalCommand(db, command, &StoatEnvironment{
+								m: message,
+								Conn: stoatConn,
+							});
+						} else {
+							if db != nil {
+								internal.FeedMessageToCarrotson(db, message.Content)
+							}
 						}
 					}
 				}
@@ -181,7 +212,15 @@ func startStoat(db *sql.DB) (*StoatConn, bool) {
 		}
 	}()
 
-	return &stoatConn, true
+	return stoatConn, true
+}
+
+func exponentialBackoff(wait *time.Duration) {
+	if *wait <= 0 {
+		*wait = 1
+	} else if (*wait)*2 < StoatBackoffLimit {
+		*wait *= 2
+	}
 }
 
 func getTypeField(a any) string {
@@ -256,6 +295,5 @@ func mapGenericToTypedInternal(data any, rv reflect.Value) {
 	//panic(fmt.Sprintf("UNSUPPORTED KIND: %v", rv.Kind()))
 }
 
-// TASK(20261209-015246): stoat: automatic reconnect
 // TASK(20261209-015257): stoat: some sort of Discord -> Stoat emote translator
 // TASK(20261209-015307): stoat: migrate emotes from Discord to Stoat

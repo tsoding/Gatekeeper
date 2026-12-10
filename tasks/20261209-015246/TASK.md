@@ -1,5 +1,5 @@
 # stoat: automatic reconnect
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: stoat,scope
+- TAGS: stoat
