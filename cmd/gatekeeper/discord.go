@@ -10,7 +10,10 @@ import (
 	"log"
 )
 
-var DiscordPingRegexp = regexp.MustCompile("<@[0-9]+>")
+var (
+	DiscordPingRegexp = regexp.MustCompile("<@[0-9]+>")
+	BotPingedAtStartRegexp = regexp.MustCompile("^ *<@!?"+BotID+"> *(.*)$")
+)
 
 const (
 	RolesChannelId = "777109841416159264"
@@ -111,7 +114,17 @@ func handleDiscordMessage(db *sql.DB, dg *discordgo.Session, m *discordgo.Messag
 
 	logDiscordMessage(db, m);
 
-	command, ok := parseCommand(m.Content)
+	// This is a hack because Discord put up some anti data harvesting measures.
+	// See TASK(20261209-005531) for more info.
+	var pingFreeMsg string
+	matches := BotPingedAtStartRegexp.FindStringSubmatch(m.Content)
+	if len(matches) == 0 {
+		pingFreeMsg = m.Content
+	} else {
+		pingFreeMsg = matches[1]
+	}
+
+	command, ok := parseCommand(pingFreeMsg)
 	if !ok {
 		if db != nil {
 			internal.FeedMessageToCarrotson(db, m.Content)
@@ -129,6 +142,7 @@ func handleDiscordMessage(db *sql.DB, dg *discordgo.Session, m *discordgo.Messag
 var (
 	// TODO: unhardcode these parameters (config, database, or something else)
 	AdminID = "180406039500292096"
+	BotID = "545634742364667935"
 	MaxTrustedTimes = 1
 	TrustedRoleId = "543864981171470346"
 )

@@ -1,8 +1,8 @@
 # Do we need to handle Discord pings somehow?
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: discord,scope
+- TAGS: discord
 
 Recently Discord had some changes:
 
@@ -15,3 +15,7 @@ Ideally it would be nice to be able to do just:
 ```
 @Mention !command args
 ```
+
+---
+
+Thank you Carrot Chomper for the patch!
