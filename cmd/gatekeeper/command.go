@@ -1154,8 +1154,10 @@ func EvalBuiltinCommand(db *sql.DB, command Command, env CommandEnvironment, con
 		env.SendMessage(fmt.Sprintf("%s Trusted %s. Used %d out of %d trusts.", env.AtAuthor(), AtUser(mention), count+1, MaxTrustedTimes))
 		*/
 	case "mine":
-		if env.AsDiscord() == nil {
-			env.SendMessage(env.AtAuthor() + " This command only works in Discord, sorry")
+		_, isDiscord := env.(*DiscordEnvironment)
+		_, isStoat   := env.(*StoatEnvironment)
+		if !isDiscord && !isStoat {
+			env.SendMessage(env.AtAuthor() + " This command only works in Discord or Stoat, sorry")
 			return
 		}
 
@@ -1168,7 +1170,7 @@ func EvalBuiltinCommand(db *sql.DB, command Command, env CommandEnvironment, con
 		}
 
 		r := rand.New(seedAsSource(seed))
-		env.SendMessage(renderMinesweeperFieldForDiscord(randomMinesweeperField(r), seed))
+		env.SendMessage(renderMinesweeperFieldForDiscordAndStoat(randomMinesweeperField(r), seed))
 	case "mineopen":
 		if env.AsDiscord() == nil {
 			env.SendMessage(env.AtAuthor() + " This command only works in Discord, sorry")
@@ -1182,7 +1184,7 @@ func EvalBuiltinCommand(db *sql.DB, command Command, env CommandEnvironment, con
 
 		seed := command.Args
 		r := rand.New(seedAsSource(seed))
-		env.SendMessage(renderOpenMinesweeperFieldForDiscord(randomMinesweeperField(r), seed))
+		env.SendMessage(renderOpenMinesweeperFieldForDiscordAndStoat(randomMinesweeperField(r), seed))
 	default:
 		env.SendMessage(fmt.Sprintf("%s command `%s` does not exist", env.AtAuthor(), command.Name))
 	}

@@ -63,16 +63,17 @@ func emojiOfCell(field MinesweeperField, row int, col int) string {
 	return EmptyCellEmojis[field.countNbors(row, col)]
 }
 
-func renderMinesweeperFieldForDiscord(field MinesweeperField, seed string) string {
+func renderMinesweeperFieldForDiscordAndStoat(field MinesweeperField, seed string) string {
 	firstRow, firstCol, foundFirst := findFirstCell(field)
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "👉 %s\n", seed)
 	for row := 0; row < FieldRows; row += 1 {
 		for col := 0; col < FieldCols; col += 1 {
+			// TASK(20261212-015258): The first minesweeper cell is not rendered right in Stoat
 			if foundFirst && row == firstRow && col == firstCol {
-				fmt.Fprintf(&sb, "%s", emojiOfCell(field, row, col))
+				fmt.Fprintf(&sb, "%s ", emojiOfCell(field, row, col))
 			} else {
-				fmt.Fprintf(&sb, "||%s||", emojiOfCell(field, row, col))
+				fmt.Fprintf(&sb, "||%s|| ", emojiOfCell(field, row, col))
 			}
 		}
 		sb.WriteString("\n")
@@ -80,13 +81,13 @@ func renderMinesweeperFieldForDiscord(field MinesweeperField, seed string) strin
 	return sb.String()
 }
 
-func renderOpenMinesweeperFieldForDiscord(field MinesweeperField, seed string) string {
+func renderOpenMinesweeperFieldForDiscordAndStoat(field MinesweeperField, seed string) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "open 👉 %s\n", seed)
 	sb.WriteString("||")
 	for row := 0; row < FieldRows; row += 1 {
 		for col := 0; col < FieldCols; col += 1 {
-			fmt.Fprintf(&sb, "%s", emojiOfCell(field, row, col))
+			fmt.Fprintf(&sb, "%s ", emojiOfCell(field, row, col))
 		}
 		sb.WriteString("\n")
 	}
