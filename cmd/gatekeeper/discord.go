@@ -127,7 +127,7 @@ func handleDiscordMessage(db *sql.DB, dg *discordgo.Session, m *discordgo.Messag
 	command, ok := parseCommand(pingFreeMsg)
 	if !ok {
 		if db != nil {
-			internal.FeedMessageToCarrotson(db, m.Content)
+			internal.FeedMessageToCarrotson(db, pingFreeMsg)
 		}
 		return
 	}
